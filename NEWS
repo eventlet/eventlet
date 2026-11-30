@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+0.41.4
+======
+* greendns: resolve hosts-file aliases with AI_CANONNAME (#1110)
+* greendns: import the real trio before greening dnspython (#1112)
+* docs: update supported Python versions (#1113, #1114)
+
 0.41.3
 ======
 * wsgi: Raise a clear error for non-latin-1 WSGI response headers (#1105)
