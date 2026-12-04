@@ -4,13 +4,12 @@ if __name__ == '__main__':
     import eventlet
     eventlet.monkey_patch()
 
-    from http.server import (
-        HTTPServer,
-        BaseHTTPRequestHandler,
-    )
+    from socketserver import TCPServer, BaseRequestHandler
     import threading
 
-    server = HTTPServer(('localhost', 0), BaseHTTPRequestHandler)
+    # HTTPServer also performs a reverse DNS lookup in server_bind(), which
+    # is unrelated to the selector regression and can delay server startup.
+    server = TCPServer(('127.0.0.1', 0), BaseRequestHandler)
     thread = threading.Thread(target=server.serve_forever)
 
     # Before fixing it the code would never go pass this line because:
@@ -27,4 +26,6 @@ if __name__ == '__main__':
     thread.start()
 
     server.shutdown()
+    thread.join()
+    server.server_close()
     print('pass')
