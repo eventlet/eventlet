@@ -77,11 +77,13 @@ class SSLTest(tests.LimitedTestCase):
     def test_ssl_close(self):
         def serve(listener):
             sock, addr = listener.accept()
-            sock.recv(8192)
+            self.assertEqual(b'X', sock.recv(8192))
             try:
                 self.assertEqual(b'', sock.recv(8192))
             except (greenio.SSL.ZeroReturnError,
-                    BrokenPipeError):
+                    BrokenPipeError,
+                    ConnectionResetError):
+                # Closing TCP without a TLS shutdown can reset the peer.
                 pass
 
         sock = listen_ssl_socket()
