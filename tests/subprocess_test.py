@@ -1,6 +1,8 @@
 import sys
 import time
 
+import pytest
+
 import eventlet
 from eventlet.green import subprocess
 import eventlet.patcher
@@ -99,3 +101,62 @@ def test_exception_identity():
     # https://github.com/eventlet/eventlet/issues/413
     # green module must keep exceptions classes as stdlib version
     tests.run_isolated('subprocess_exception_identity.py')
+
+
+@pytest.mark.parametrize('stream,fd', [('stdout', 1), ('stderr', 2)])
+@pytest.mark.parametrize('encoding,errors,payload,expected', [
+    ('ascii', 'replace', 'ff', '\ufffd'),
+    ('utf-16-le', 'strict', 'e900', '\u00e9'),
+])
+def test_text_pipe_settings(stream, fd, encoding, errors, payload, expected):
+    code = 'import os; os.write({}, bytes.fromhex({!r}))'.format(fd, payload)
+    with subprocess.Popen(
+        [sys.executable, '-c', code], encoding=encoding, errors=errors,
+        **{stream: subprocess.PIPE},
+    ) as process:
+        assert getattr(process, stream).read() == expected
+        assert process.wait(timeout=5) == 0
+
+
+@pytest.mark.parametrize('communicate', [False, True])
+@pytest.mark.parametrize('encoding,errors,expected', [
+    ('ascii', 'replace', '3f'),
+    ('utf-16-le', 'strict', 'e900'),
+])
+def test_text_stdin_settings(communicate, encoding, errors, expected):
+    code = 'import sys; sys.exit(sys.stdin.buffer.read() != bytes.fromhex(sys.argv[1]))'
+    with subprocess.Popen(
+        [sys.executable, '-c', code, expected], stdin=subprocess.PIPE,
+        encoding=encoding, errors=errors,
+    ) as process:
+        if communicate:
+            process.communicate('\u00e9', timeout=5)
+        else:
+            process.stdin.write('\u00e9')
+            process.stdin.close()
+            process.wait(timeout=5)
+        assert process.returncode == 0
+
+
+def test_text_pipe_strict_errors():
+    with subprocess.Popen(
+        [sys.executable, '-c', 'import os; os.write(1, bytes.fromhex("ff"))'],
+        stdout=subprocess.PIPE, encoding='ascii', errors='strict',
+    ) as process:
+        with pytest.raises(UnicodeDecodeError):
+            process.stdout.read()
+
+
+@pytest.mark.parametrize('timeout', [None, 5])
+def test_binary_pipe_data(timeout):
+    code = 'import os; os.write(1, bytes.fromhex("ff")); os.write(2, bytes.fromhex("fe"))'
+    with subprocess.Popen(
+        [sys.executable, '-c', code],
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    ) as process:
+        assert process.communicate(timeout=timeout) == (b'\xff', b'\xfe')
+
+
+@pytest.mark.parametrize('import_order', ['before', 'after'])
+def test_patched_text_pipe_settings(import_order):
+    tests.run_isolated('subprocess_text_pipe_settings.py', args=[import_order])

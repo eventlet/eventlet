@@ -70,7 +70,11 @@ class Popen(subprocess_orig.Popen):
                         # ValueError: can't have unbuffered text I/O
                         if bufsize == 0:
                             bufsize = -1
-                    wrapped_pipe = greenio.GreenPipe(pipe, mode, bufsize)
+                    wrapped_pipe = greenio.GreenPipe(
+                        pipe, mode, bufsize,
+                        encoding=getattr(pipe, 'encoding', None),
+                        errors=getattr(pipe, 'errors', None),
+                    )
                     setattr(self, attr, wrapped_pipe)
         __init__.__doc__ = subprocess_orig.Popen.__init__.__doc__
 
