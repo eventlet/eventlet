@@ -1081,3 +1081,8 @@ def test_hosts_no_network():
 def test_import_rdtypes_then_eventlet():
     # https://github.com/eventlet/eventlet/issues/479
     tests.run_isolated('greendns_import_rdtypes_then_eventlet.py')
+
+
+def test_import_without_dsa_deprecation_warning():
+    # https://github.com/eventlet/eventlet/issues/1120
+    tests.run_isolated('greendns_import_without_dsa_deprecation_warning.py')

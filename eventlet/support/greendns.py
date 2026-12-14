@@ -35,6 +35,7 @@
 import re
 import struct
 import sys
+import warnings
 
 import eventlet
 from eventlet import patcher
@@ -78,22 +79,28 @@ def _preimport_trio():
 _preimport_trio()
 del _preimport_trio
 
-dns = import_patched('dns')
+# When cryptography is installed, dnspython uses its DSA classes at import
+# time, and cryptography 51 deprecated DSA. Hide that warning while dnspython
+# is imported: eventlet users can do nothing about it.
+with warnings.catch_warnings():
+    warnings.filterwarnings('ignore', message='DSA is deprecated', category=UserWarning)
 
-# Handle rdtypes separately; we need fully it available as we patch the rest
-dns.rdtypes = import_patched('dns.rdtypes')
-dns.rdtypes.__all__.extend(['dnskeybase', 'dsbase', 'txtbase'])
-for pkg in dns.rdtypes.__all__:
-    setattr(dns.rdtypes, pkg, import_patched('dns.rdtypes.' + pkg))
-for pkg in dns.rdtypes.IN.__all__:
-    setattr(dns.rdtypes.IN, pkg, import_patched('dns.rdtypes.IN.' + pkg))
-for pkg in dns.rdtypes.ANY.__all__:
-    setattr(dns.rdtypes.ANY, pkg, import_patched('dns.rdtypes.ANY.' + pkg))
+    dns = import_patched('dns')
 
-for pkg in dns.__all__:
-    if pkg == 'rdtypes':
-        continue
-    setattr(dns, pkg, import_patched('dns.' + pkg))
+    # Handle rdtypes separately; we need fully it available as we patch the rest
+    dns.rdtypes = import_patched('dns.rdtypes')
+    dns.rdtypes.__all__.extend(['dnskeybase', 'dsbase', 'txtbase'])
+    for pkg in dns.rdtypes.__all__:
+        setattr(dns.rdtypes, pkg, import_patched('dns.rdtypes.' + pkg))
+    for pkg in dns.rdtypes.IN.__all__:
+        setattr(dns.rdtypes.IN, pkg, import_patched('dns.rdtypes.IN.' + pkg))
+    for pkg in dns.rdtypes.ANY.__all__:
+        setattr(dns.rdtypes.ANY, pkg, import_patched('dns.rdtypes.ANY.' + pkg))
+
+    for pkg in dns.__all__:
+        if pkg == 'rdtypes':
+            continue
+        setattr(dns, pkg, import_patched('dns.' + pkg))
 del import_patched
 
 
