@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+0.41.5
+======
+* Fix the import of eventlet.green.http.cookies on Python 3.11+ (#1111)
+* Suppress the DSA deprecation warning from cryptography 51 while greendns imports dnspython (#1121)
+* Make the SSL socket and socketserver selector tests more reliable on macOS (#1117, #1118)
+
 0.41.4
 ======
 * greendns: resolve hosts-file aliases with AI_CANONNAME (#1110)
