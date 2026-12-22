@@ -1417,6 +1417,23 @@ class TestHttpd(_TestBase):
         self.assertEqual(result.body, upload_data)
         self.assertEqual(g[0], 1)
 
+    def test_readlines_from_input(self):
+        def readlines_app(environ, start_response):
+            lines = environ['wsgi.input'].readlines()
+            start_response('200 OK', [('Content-Type', 'text/plain')])
+            return [repr(lines).encode()]
+
+        self.site.application = readlines_app
+        sock = eventlet.connect(self.server_addr)
+        # Reuse one connection: the client keeps it open while it waits, so the
+        # server has to stop at Content-Length and not wait for more data.
+        for body in (b'one\ntwo\n', b'one\ntwo', b''):
+            sock.sendall(b'POST / HTTP/1.1\r\nHost: localhost\r\n'
+                         b'Content-Length: %d\r\n\r\n%s' % (len(body), body))
+            with eventlet.Timeout(1):
+                result = read_http(sock)
+            self.assertEqual(result.body, repr(body.splitlines(True)).encode())
+
     def test_zero_length_chunked_response(self):
         def zero_chunked_app(env, start_response):
             start_response('200 OK', [('Content-type', 'text/plain')])
