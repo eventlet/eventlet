@@ -144,6 +144,8 @@ class GreenSSLSocket(_original_sslsocket):
             self.do_handshake()
 
     def settimeout(self, timeout):
+        # settimeout(0) is the same as setblocking(False)
+        self.act_non_blocking = timeout == 0
         self._timeout = timeout
 
     def gettimeout(self):

@@ -233,6 +233,28 @@ class SSLTest(tests.LimitedTestCase):
         except ssl.SSLError as e:
             assert 'timed out' in str(e)
 
+    def test_settimeout_zero_is_non_blocking(self):
+        # https://github.com/eventlet/eventlet/issues/505
+        def serve(listener):
+            sock, addr = listener.accept()
+            sock.recv(8192)
+
+        listener = listen_ssl_socket()
+        server_coro = eventlet.spawn(serve, listener)
+        client = ssl.wrap_socket(eventlet.connect(listener.getsockname()))
+
+        client.settimeout(0)
+        with self.assertRaises(ssl.SSLWantReadError):
+            client.recv(1)
+
+        # a positive timeout makes it wait again
+        client.settimeout(0.01)
+        with self.assertRaises(socket.timeout):
+            client.recv(1)
+
+        client.sendall(b'done')
+        server_coro.wait()
+
     def test_no_handshake_block_accept_loop(self):
         listener = listen_ssl_socket()
         listener.settimeout(0.3)
