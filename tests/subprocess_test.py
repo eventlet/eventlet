@@ -77,6 +77,14 @@ def test_universal_lines():
     p.communicate(None)
 
 
+def test_pipes_are_buffered_by_default():
+    # https://github.com/eventlet/eventlet/issues/693
+    # Like in the stdlib, read(n) must not stop at the first chunk in the pipe.
+    code = 'import os, time; os.write(1, b"foo"); time.sleep(0.2); os.write(1, b"bar")'
+    with subprocess.Popen([sys.executable, '-c', code], stdout=subprocess.PIPE) as p:
+        assert p.stdout.read(6) == b'foobar'
+
+
 def test_patched_communicate_290():
     # https://github.com/eventlet/eventlet/issues/290
     # Certain order of import and monkey_patch breaks subprocess communicate()

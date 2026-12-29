@@ -50,7 +50,7 @@ class Popen(subprocess_orig.Popen):
     # this __init__() override is to wrap the pipes for eventlet-friendly
     # non-blocking I/O, don't even bother overriding it on Windows.
     if not mswindows:
-        def __init__(self, args, bufsize=0, *argss, **kwds):
+        def __init__(self, args, bufsize=-1, *argss, **kwds):
             self.args = args
             # Forward the call to base-class constructor
             subprocess_orig.Popen.__init__(self, args, 0, *argss, **kwds)
